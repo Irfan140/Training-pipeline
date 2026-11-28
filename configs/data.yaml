@@ -1,0 +1,9 @@
+# FashionMNIST data location and loader settings.
+dataset: FashionMNIST
+data_dir: data
+kaggle_data_dir: /kaggle/input
+kaggle_download_dir: /kaggle/working/data
+kaggle_output_dir: /kaggle/working/outputs
+num_workers: 4
+pin_memory: true
+validation_split: 0.1
