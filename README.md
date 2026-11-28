@@ -74,7 +74,7 @@ docker run --rm --gpus all --env-file .env \
   kaggle-image-training
 ```
 
-Docker Hub login is optional for this public base image. Omit `--gpus all` on a machine without a supported GPU. A remote MLflow server can be selected with `MLFLOW_TRACKING_URI` and optional server credentials.
+Docker Hub login is optional for this public base image. Omit `--gpus all` on a machine without a supported GPU. Local MLflow uses SQLite metadata in `experiments/mlflow.db` and stores artifacts in `experiments/mlruns`; a remote MLflow server can be selected with an HTTP(S) `MLFLOW_TRACKING_URI` and optional server credentials.
 
 ## Utilities
 

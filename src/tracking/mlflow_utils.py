@@ -1,4 +1,4 @@
-"""MLflow tracking with a local-file fallback."""
+"""MLflow tracking with a local SQLite fallback."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import os
 import warnings
 from pathlib import Path
 from typing import Any, Mapping
+from urllib.parse import unquote, urlsplit
 
 
 DEFAULT_TRACKING_URI = "./experiments/mlruns"
@@ -20,14 +21,32 @@ def load_environment(env_file: str | Path = ".env") -> None:
     load_dotenv(dotenv_path=env_file, override=False)
 
 
+def _resolve_tracking_config(config_uri: str | None = None) -> tuple[str, str | None]:
+    """Use SQLite metadata and a local artifact folder for local tracking."""
+    uri = os.getenv("MLFLOW_TRACKING_URI") or config_uri or DEFAULT_TRACKING_URI
+    if uri.startswith("sqlite:") or uri.startswith(("http://", "https://", "databricks://")):
+        return uri, None
+
+    if uri.startswith("file:"):
+        path_value = unquote(urlsplit(uri).path)
+        if os.name == "nt" and len(path_value) > 2 and path_value[0] == "/" and path_value[2] == ":":
+            path_value = path_value[1:]
+        artifacts_dir = Path(path_value).expanduser().resolve()
+    elif "://" not in uri:
+        artifacts_dir = Path(uri).expanduser().resolve()
+    else:
+        return uri, None
+
+    artifacts_dir.mkdir(parents=True, exist_ok=True)
+    database_path = artifacts_dir.parent / "mlflow.db"
+    database_path.parent.mkdir(parents=True, exist_ok=True)
+    tracking_uri = f"sqlite:///{database_path.as_posix()}"
+    return tracking_uri, artifacts_dir.as_uri()
+
+
 def get_tracking_uri(config_uri: str | None = None) -> str:
     """Choose the environment URI before config and local default."""
-    uri = os.getenv("MLFLOW_TRACKING_URI") or config_uri or DEFAULT_TRACKING_URI
-    if "://" in uri or uri.startswith("file:"):
-        return uri
-    path = Path(uri).expanduser().resolve()
-    path.mkdir(parents=True, exist_ok=True)
-    return path.as_uri()
+    return _resolve_tracking_config(config_uri)[0]
 
 
 class MLflowTracker:
@@ -42,7 +61,7 @@ class MLflowTracker:
     ) -> None:
         self.enabled = enabled
         self.run_name = run_name
-        self.tracking_uri = get_tracking_uri(tracking_uri)
+        self.tracking_uri, self.artifact_location = _resolve_tracking_config(tracking_uri)
         self._mlflow: Any | None = None
         self._active = False
         if enabled:
@@ -56,7 +75,11 @@ class MLflowTracker:
             self.enabled = False
             return
         mlflow.set_tracking_uri(self.tracking_uri)
-        mlflow.set_experiment(os.getenv("MLFLOW_EXPERIMENT_NAME") or experiment_name)
+        selected_experiment = os.getenv("MLFLOW_EXPERIMENT_NAME") or experiment_name
+        if self.artifact_location:
+            mlflow.set_experiment(selected_experiment, artifact_location=self.artifact_location)
+        else:
+            mlflow.set_experiment(selected_experiment)
         self._mlflow = mlflow
 
     def start_run(self) -> None:
