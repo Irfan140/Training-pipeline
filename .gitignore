@@ -1,5 +1,5 @@
 # Data (never commit datasets)
-data/
+/data/
 
 # Model outputs and checkpoints
 outputs/*
