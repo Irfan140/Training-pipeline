@@ -1,5 +1,5 @@
 # Main training configuration.
-experiment_name: kaggle-image-cnn
+experiment_name: kaggle-image-cnn-v2
 seed: 42
 device: auto
 
