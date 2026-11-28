@@ -29,6 +29,7 @@ mlflow:
 
 tuning:
   n_trials: 20
+  # The number of epochs to train for each trial during hyperparameter tuning.
   epochs: 5
   timeout_seconds: null
   best_params_path: experiments/best_params.json
