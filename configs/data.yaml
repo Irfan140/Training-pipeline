@@ -1,8 +1,8 @@
 # Set this to the Kaggle dataset page ID: owner/dataset-slug.
 kaggle_dataset: imsparsh/flowers-dataset
-data_dir: data/kaggle/{flowers-dataset}
-kaggle_data_dir: /kaggle/input/{flowers-dataset}
-kaggle_download_dir: /kaggle/working/data/{flowers-dataset}
+data_dir: data/kaggle/flowers-dataset
+kaggle_data_dir: /kaggle/input/flowers-dataset
+kaggle_download_dir: /kaggle/working/data/flowers-dataset
 kaggle_output_dir: /kaggle/working/outputs
 auto_download: true
 image_size: 128
