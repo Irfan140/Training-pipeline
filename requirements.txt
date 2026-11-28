@@ -1,7 +1,7 @@
 numpy>=1.26
 torch>=2.3
 torchvision>=0.18
-kaggle>=1.6.17
+kaggle>=2.2.4
 PyYAML>=6.0
 python-dotenv>=1.0
 mlflow>=2.14
