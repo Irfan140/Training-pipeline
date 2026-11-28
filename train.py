@@ -148,7 +148,7 @@ def run_training(
         )
         resume_path = resume or config.get("resume") or config.get("resume_from")
         start_epoch = trainer.resume(str(resume_path)) if resume_path else 0
-        result = trainer.fit(epochs=int(config.get("epochs", 20)), start_epoch=start_epoch)
+        result = trainer.fit(epochs=int(config.get("epochs", 30)), start_epoch=start_epoch)
         if is_main_process():
             print(json.dumps(result, indent=2))
         return result

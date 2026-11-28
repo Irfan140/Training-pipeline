@@ -14,7 +14,7 @@ The pipeline uses one GPU per Optuna trial during tuning. After tuning, `train.p
 | `python tune.py` | One GPU per concurrent trial | Runs the configured Optuna trials in parallel, then trains the best configuration using DDP across visible GPUs |
 | `python train.py --no-ddp` | One GPU | Forces a regular single-process training run |
 
-The default config runs 20 trials with five epochs per trial. On a two-GPU Kaggle runtime, ten trials run on each GPU, then the final 20-epoch run uses both GPUs. The configured batch size is treated as the total batch across GPUs, so the tuned batch size is preserved for final training. Trial workers share an Optuna journal under `experiments/optuna.log`. Run `tune.py` directly; do not launch it with `torchrun`.
+The default config runs 40 trials with ten epochs per trial. On a two-GPU Kaggle runtime, 20 trials run on each GPU, then the final 30-epoch run uses both GPUs. The configured batch size is treated as the total batch across GPUs, so the tuned batch size is preserved for final training. Trial workers share an Optuna journal under `experiments/optuna.log`. Run `tune.py` directly; do not launch it with `torchrun`.
 
 ## Dataset format
 
@@ -122,7 +122,7 @@ python train.py --config configs/train.yaml
 python tune.py --config configs/train.yaml
 ```
 
-The defaults are 20 trials, five epochs per trial, and then a 20-epoch final run. With two GPUs, the trials are split between two independent workers and the final run uses both GPUs. Best parameters are saved to `experiments/best_params.json`. Add `--skip-final-training` to stop after tuning.
+The defaults are 40 trials, ten epochs per trial, and then a 30-epoch final run. With two GPUs, the trials are split between two independent workers and the final run uses both GPUs. Best parameters are saved to `experiments/best_params.json`. Add `--skip-final-training` to stop after tuning.
 
 ### DDP on two GPUs
 

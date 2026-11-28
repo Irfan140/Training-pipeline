@@ -11,7 +11,7 @@ distributed:
 data_config: configs/data.yaml
 model_config: configs/model.yaml
 
-epochs: 20
+epochs: 30
 batch_size: 128
 learning_rate: 1.0e-3
 weight_decay: 1.0e-4
@@ -33,7 +33,7 @@ mlflow:
   experiment_name: kaggle-image-cnn
 
 tuning:
-  n_trials: 20
+  n_trials: 40
   parallel_trials: true
   gpu_ids: auto
   max_parallel_trials: null
@@ -41,7 +41,7 @@ tuning:
   study_name: kaggle-image-cnn-tuning
   journal_path: experiments/optuna.log
   # The number of epochs to train for each trial during hyperparameter tuning.
-  epochs: 5
+  epochs: 10
   timeout_seconds: null
   best_params_path: experiments/best_params.json
   learning_rate_min: 1.0e-4

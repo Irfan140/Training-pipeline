@@ -198,7 +198,7 @@ def _run_coordinator(args: argparse.Namespace) -> None:
             f"{tracker_config.get('experiment_name', 'kaggle-image-cnn')}-tuning"
         ),
     )
-    n_trials = int(tuning_config.get("n_trials", 20))
+    n_trials = int(tuning_config.get("n_trials", 40))
     if n_trials < 1:
         raise ValueError("tuning.n_trials must be at least 1.")
 

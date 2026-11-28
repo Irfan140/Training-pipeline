@@ -85,7 +85,7 @@ def objective(trial: Any, config: Mapping[str, Any]) -> float:
                 "weight_decay": weight_decay,
                 "optimizer": optimizer_name,
                 "classes": len(loaders.class_names),
-                "epochs": int(tuning_config.get("epochs", 5)),
+                "epochs": int(tuning_config.get("epochs", 10)),
                 "device": str(device),
                 "gpu_id": gpu_id,
                 "num_workers": num_workers,
@@ -104,5 +104,5 @@ def objective(trial: Any, config: Mapping[str, Any]) -> float:
             grad_clip_norm=config.get("grad_clip_norm"),
             config=config,
         )
-        result = trainer.fit(epochs=int(tuning_config.get("epochs", 5)))
+        result = trainer.fit(epochs=int(tuning_config.get("epochs", 10)))
     return float(result["last_metrics"].get("val_accuracy", 0.0))
