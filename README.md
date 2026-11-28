@@ -1,6 +1,23 @@
-# FashionMNIST CNN training pipeline
+# Kaggle image classification pipeline
 
-This project trains a PyTorch CNN on the official FashionMNIST splits: 60,000 training images and 10,000 test images. `torchvision.datasets.FashionMNIST` downloads the files, and `transforms.ToTensor()` converts each image to a tensor. By default, 10% of the official training split is held out for validation; the official test split remains reserved for `evaluate.py`.
+This project downloads an image dataset from Kaggle and trains a PyTorch CNN. To switch datasets, set `kaggle_dataset` in `configs/data.yaml` to the Kaggle page ID in `owner/dataset-slug` form. The data loader discovers class names, image channels, and split folders; the model output layer is sized from the discovered classes.
+
+The supported format is a labeled class-folder layout, for example:
+
+```text
+dataset/
+  train/
+    class_a/*.jpg
+    class_b/*.jpg
+  validation/              # optional
+    class_a/*.jpg
+    class_b/*.jpg
+  test/                     # optional
+    class_a/*.jpg
+    class_b/*.jpg
+```
+
+Split names `training`, `train_set`, `training_set`, `valid`, `val`, `validation_set`, `test_set`, and `testing` are also recognized. If there are no split folders, the loader makes deterministic train, validation, and test subsets using the configured fractions. Datasets with CSV labels, unlabeled competition test folders, or non-image files need a small dataset adapter; an arbitrary Kaggle archive cannot be inferred from its name alone.
 
 ## Install and configure
 
@@ -13,7 +30,9 @@ cp .env.example .env
 
 On Windows PowerShell, activate with `.venv\Scripts\Activate.ps1` and copy the template with `Copy-Item .env.example .env`.
 
-Set the paths and model values in `configs/data.yaml`, `configs/model.yaml`, and `configs/train.yaml`. The defaults use `data/`, `outputs/`, and `experiments/mlruns/` inside this repository. MLflow reads `MLFLOW_TRACKING_URI` from `.env`, defaulting to the local experiment store.
+Set only the Kaggle ID in `configs/data.yaml` to select a dataset. Change `image_size` or `image_channels` only if needed. Adjust `configs/model.yaml` for CNN channel widths and dropout, and `configs/train.yaml` for epochs, batch size, optimizer, learning rate, weight decay, checkpoint paths, and MLflow settings.
+
+Kaggle downloads need API access. Locally, use `~/.kaggle/kaggle.json` (Windows: `%USERPROFILE%\.kaggle\kaggle.json`) or set `KAGGLE_API_TOKEN` in `.env`. In Kaggle notebooks, attach the dataset as a notebook input or add a Kaggle Secret named `KAGGLE_API_TOKEN`.
 
 ## Run
 
@@ -23,21 +42,21 @@ python evaluate.py --checkpoint outputs/checkpoints/best.pth
 python tune.py
 ```
 
-Training saves `last.pth` each epoch, `best.pth` when `val_accuracy` improves, and a `checkpoint_epoch_N.pth` file every five epochs under `outputs/checkpoints/`. Set `resume` in `configs/train.yaml` or pass `--resume path/to/checkpoint.pth` to resume.
+Training saves `last.pth` each epoch, `best.pth` when validation accuracy improves, and `checkpoint_epoch_N.pth` every five epochs. Checkpoints are under `outputs/checkpoints/`. Set `resume` in `configs/train.yaml` or pass `--resume path/to/checkpoint.pth` to resume.
 
-`tune.py` runs 20 Optuna trials on one process and one GPU when available, writes the best values to `experiments/best_params.json`, and starts final training with those values. Pass `--skip-final-training` to run tuning without starting that final run.
+`tune.py` runs 20 Optuna trials on one process and one GPU when available, writes the winning values to `experiments/best_params.json`, and starts final training with those values. Pass `--skip-final-training` to stop after tuning.
 
-For two GPU DDP training, run from the repository root:
+For two GPU DDP training:
 
 ```bash
 torchrun --nproc_per_node=2 train.py --config configs/train.yaml
 ```
 
-## Kaggle
+## Kaggle notebook
 
-Set your GitHub repository URL in `kaggle/kaggle_train.ipynb` and your Kaggle username in `kaggle/kernel-metadata.json`. The notebook enables GPU and internet access. Kaggle data uses `/kaggle/input`; if FashionMNIST is not already mounted there, the official download is cached in the writable `/kaggle/working/data` directory. Checkpoints are written to `/kaggle/working/outputs/checkpoints`.
+Update the repository URL in `kaggle/kaggle_train.ipynb` and your username in `kaggle/kernel-metadata.json`. The notebook metadata enables GPU and internet access. When the Kaggle dataset is attached as an input, the configured path template resolves to `/kaggle/input/<dataset-slug>`; downloads and checkpoints use writable paths under `/kaggle/working/`.
 
-Install the Kaggle CLI and configure the API token file at `~/.kaggle/kaggle.json` (Windows: `%USERPROFILE%\.kaggle\kaggle.json`), then push with:
+Install and configure the Kaggle CLI, then push from the project root:
 
 ```bash
 kaggle kernels push -p kaggle
@@ -45,20 +64,18 @@ kaggle kernels push -p kaggle
 
 ## Docker
 
-Build and run the training image from the repository root:
-
 ```bash
 docker login
-docker build -f Dockerfile.train -t fashionmnist-training .
+docker build -f Dockerfile.train -t kaggle-image-training .
 docker run --rm --gpus all --env-file .env \
   -v "${PWD}/data:/app/data" \
   -v "${PWD}/outputs:/app/outputs" \
   -v "${PWD}/experiments:/app/experiments" \
-  fashionmnist-training
+  kaggle-image-training
 ```
 
-Docker Hub login is optional for this public base image. Omit `--gpus all` when running without a supported GPU. A remote MLflow server can be selected with `MLFLOW_TRACKING_URI=http://HOST:5000` and optional tracking username/password variables.
+Docker Hub login is optional for this public base image. Omit `--gpus all` on a machine without a supported GPU. A remote MLflow server can be selected with `MLFLOW_TRACKING_URI` and optional server credentials.
 
 ## Utilities
 
-`scripts/download_data.sh` downloads both official splits. `scripts/run_distributed.sh` starts a two process DDP run. `scripts/export_onnx.py` exports a saved CNN checkpoint. Local data, checkpoint files, and MLflow runs are excluded from Git.
+`scripts/download_data.sh` downloads the configured Kaggle dataset. `scripts/run_distributed.sh` starts a two process DDP run. `scripts/export_onnx.py` exports a trained checkpoint. Data, model outputs, and MLflow runs stay in the configured project directories.

@@ -37,7 +37,7 @@ class MLflowTracker:
         self,
         enabled: bool = True,
         tracking_uri: str | None = None,
-        experiment_name: str = "fashion-mnist-cnn",
+        experiment_name: str = "kaggle-image-cnn",
         run_name: str | None = None,
     ) -> None:
         self.enabled = enabled

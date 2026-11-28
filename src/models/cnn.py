@@ -1,4 +1,4 @@
-"""Compact CNN for FashionMNIST image classification."""
+"""Compact CNN for class-folder image classification datasets."""
 
 from __future__ import annotations
 
@@ -7,12 +7,12 @@ from typing import Any, Mapping
 from torch import nn
 
 
-class FashionMNISTCNN(nn.Module):
+class ImageClassificationCNN(nn.Module):
     """Three convolutional blocks followed by a small classifier."""
 
     def __init__(
         self,
-        in_channels: int = 1,
+        in_channels: int = 3,
         num_classes: int = 10,
         channels: tuple[int, ...] = (32, 64, 128),
         dropout: float = 0.25,
@@ -43,16 +43,16 @@ class FashionMNISTCNN(nn.Module):
         )
 
     def forward(self, images):
-        """Return class logits for a batch of grayscale images."""
+        """Return class logits for a batch of images."""
         features = self.features(images)
         return self.classifier(self.pool(features))
 
 
-def build_model(config: Mapping[str, Any] | None = None) -> FashionMNISTCNN:
-    """Build the CNN from the model YAML values."""
+def build_model(config: Mapping[str, Any] | None = None) -> ImageClassificationCNN:
+    """Build the CNN using dimensions discovered from the dataset."""
     values = dict(config or {})
-    return FashionMNISTCNN(
-        in_channels=int(values.get("in_channels", 1)),
+    return ImageClassificationCNN(
+        in_channels=int(values.get("in_channels", 3)),
         num_classes=int(values.get("num_classes", 10)),
         channels=tuple(int(value) for value in values.get("channels", [32, 64, 128])),
         dropout=float(values.get("dropout", 0.25)),

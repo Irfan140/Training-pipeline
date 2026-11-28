@@ -1,4 +1,4 @@
-"""Optuna objective for single-GPU FashionMNIST tuning."""
+"""Optuna objective for tuning the configured image classifier."""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ from src.utils.seed import set_seed
 
 
 def objective(trial: Any, config: Mapping[str, Any]) -> float:
-    """Train one trial and return its final test accuracy."""
+    """Train one trial and return its final validation accuracy."""
     tuning_config = dict(config.get("tuning", {}))
     data_config = dict(config["data"])
     model_config = dict(config["model"])
@@ -42,17 +42,17 @@ def objective(trial: Any, config: Mapping[str, Any]) -> float:
 
     set_seed(int(config.get("seed", 42)) + int(trial.number))
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
-    train_loader, validation_loader, _, _ = create_dataloaders(
-        data_dir=str(data_config.get("data_dir", "data")),
+    loaders = create_dataloaders(
+        data_config=data_config,
         batch_size=int(batch_size),
-        download_dir=data_config.get("download_dir"),
         num_workers=int(data_config.get("num_workers", 4)),
         pin_memory=device.type == "cuda",
         distributed=False,
-        validation_split=float(data_config.get("validation_split", 0.1)),
         seed=int(config.get("seed", 42)),
     )
     model_config["dropout"] = dropout
+    model_config["in_channels"] = loaders.in_channels
+    model_config["num_classes"] = loaders.num_classes
     model = build_model(model_config).to(device)
     optimizer_name = str(config.get("optimizer", "adamw")).lower()
     optimizer_classes = {"adam": torch.optim.Adam, "adamw": torch.optim.AdamW}
@@ -65,7 +65,7 @@ def objective(trial: Any, config: Mapping[str, Any]) -> float:
     tracker = MLflowTracker(
         enabled=bool(tracker_config.get("enabled", True)),
         tracking_uri=tracker_config.get("tracking_uri"),
-        experiment_name=f"{tracker_config.get('experiment_name', 'fashionmnist-cnn')}-tuning",
+        experiment_name=f"{tracker_config.get('experiment_name', 'kaggle-image-cnn')}-tuning",
         run_name=f"trial-{trial.number}",
     )
     with tracker:
@@ -77,6 +77,7 @@ def objective(trial: Any, config: Mapping[str, Any]) -> float:
                 "dropout": dropout,
                 "weight_decay": weight_decay,
                 "optimizer": optimizer_name,
+                "classes": len(loaders.class_names),
                 "epochs": int(tuning_config.get("epochs", 5)),
                 "device": str(device),
             }
@@ -86,8 +87,8 @@ def objective(trial: Any, config: Mapping[str, Any]) -> float:
             optimizer=optimizer,
             criterion=build_loss(str(config.get("loss", "cross_entropy"))),
             device=device,
-            train_loader=train_loader,
-            val_loader=validation_loader,
+            train_loader=loaders.train,
+            val_loader=loaders.validation,
             tracker=tracker,
             mixed_precision=device.type == "cuda"
             and bool(config.get("mixed_precision", True)),

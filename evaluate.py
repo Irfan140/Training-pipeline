@@ -1,4 +1,4 @@
-"""Evaluate a saved FashionMNIST checkpoint on the official test split."""
+"""Evaluate a saved checkpoint on the configured Kaggle test split."""
 
 import argparse
 import json
@@ -14,7 +14,7 @@ from src.utils.device import get_device
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate a FashionMNIST checkpoint.")
+    parser = argparse.ArgumentParser(description="Evaluate a configured image classifier.")
     parser.add_argument("--config", default="configs/train.yaml")
     parser.add_argument("--checkpoint", default=None)
     args = parser.parse_args()
@@ -23,23 +23,26 @@ def main() -> None:
     config = load_pipeline_config(args.config)
     device = get_device(str(config.get("device", "auto")))
     data_config = config["data"]
-    model_config = config["model"]
-    _, _, test_loader, _ = create_dataloaders(
-        data_dir=str(data_config.get("data_dir", "data")),
+    loaders = create_dataloaders(
+        data_config=data_config,
         batch_size=int(config.get("batch_size", 128)),
-        download_dir=data_config.get("download_dir"),
         num_workers=int(data_config.get("num_workers", 4)),
         pin_memory=bool(data_config.get("pin_memory", device.type == "cuda")),
         distributed=False,
-        validation_split=float(data_config.get("validation_split", 0.1)),
         seed=int(config.get("seed", 42)),
     )
+    model_config = dict(config["model"])
+    model_config["in_channels"] = loaders.in_channels
+    model_config["num_classes"] = loaders.num_classes
     model = build_model(model_config).to(device)
     checkpoint_path = args.checkpoint or f"{config.get('checkpoint_dir', 'outputs/checkpoints')}/best.pth"
-    load_model_checkpoint(checkpoint_path, model, device=device)
+    checkpoint = load_model_checkpoint(checkpoint_path, model, device=device)
+    saved_classes = checkpoint.get("config", {}).get("class_names")
+    if saved_classes and tuple(saved_classes) != loaders.class_names:
+        raise ValueError("Checkpoint class folders do not match the current Kaggle dataset.")
     metrics = evaluate_model(
         model,
-        test_loader,
+        loaders.test,
         device,
         criterion=build_loss(str(config.get("loss", "cross_entropy"))),
     )

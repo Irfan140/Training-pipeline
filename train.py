@@ -1,4 +1,4 @@
-"""Train a FashionMNIST CNN from the project YAML configuration."""
+"""Train a CNN on the configured Kaggle image dataset."""
 
 import argparse
 import json
@@ -9,7 +9,7 @@ from typing import Any, Mapping
 import torch
 
 from src.data.dataloader import create_dataloaders
-from src.data.dataset import get_fashion_mnist_datasets
+from src.data.dataset import ensure_dataset_available
 from src.models.cnn import build_model
 from src.training.checkpoint import CheckpointManager
 from src.training.loss import build_loss
@@ -50,23 +50,23 @@ def run_training(
         model_config = dict(config["model"])
         if "dropout" in config:
             model_config["dropout"] = config["dropout"]
-        data_dir = str(data_config.get("data_dir", "data"))
-        download_dir = data_config.get("download_dir")
         if state.enabled:
             # Rank zero downloads the data before the other workers load it.
             if is_main_process():
-                get_fashion_mnist_datasets(data_dir, download_dir=download_dir)
+                ensure_dataset_available(data_config)
             barrier()
 
-        train_loader, validation_loader, _, _ = create_dataloaders(
-            data_dir=data_dir,
+        loaders = create_dataloaders(
+            data_config=data_config,
             batch_size=int(config.get("batch_size", 128)),
-            download_dir=download_dir,
             num_workers=int(data_config.get("num_workers", 4)),
             pin_memory=bool(data_config.get("pin_memory", device.type == "cuda")),
-            validation_split=float(data_config.get("validation_split", 0.1)),
             seed=int(config.get("seed", 42)),
         )
+        model_config["in_channels"] = loaders.in_channels
+        model_config["num_classes"] = loaders.num_classes
+        config["model"] = model_config
+        config["class_names"] = list(loaders.class_names)
         model = build_model(model_config).to(device)
         model = wrap_distributed(model, device, state)
         optimizer_name = str(config.get("optimizer", "adamw")).lower()
@@ -93,7 +93,7 @@ def run_training(
             enabled=bool(config.get("mlflow", {}).get("enabled", True)) and is_main_process(),
             tracking_uri=config.get("mlflow", {}).get("tracking_uri"),
             experiment_name=os.getenv("MLFLOW_EXPERIMENT_NAME")
-            or str(config.get("mlflow", {}).get("experiment_name", "fashionmnist-cnn")),
+            or str(config.get("mlflow", {}).get("experiment_name", "kaggle-image-cnn")),
             run_name=run_name,
         )
         if is_main_process():
@@ -115,8 +115,8 @@ def run_training(
             optimizer=optimizer,
             criterion=criterion,
             device=device,
-            train_loader=train_loader,
-            val_loader=validation_loader,
+            train_loader=loaders.train,
+            val_loader=loaders.validation,
             checkpoint_manager=checkpoint_manager,
             tracker=tracker if is_main_process() else None,
             mixed_precision=bool(config.get("mixed_precision", True)),
@@ -136,7 +136,7 @@ def run_training(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Train the FashionMNIST CNN.")
+    parser = argparse.ArgumentParser(description="Train the configured image classifier.")
     parser.add_argument("--config", default="configs/train.yaml")
     parser.add_argument("--resume", default=None)
     parser.add_argument("--params-file", default=None)

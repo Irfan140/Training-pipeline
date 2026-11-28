@@ -1,9 +1,13 @@
-# FashionMNIST data location and loader settings.
-dataset: FashionMNIST
-data_dir: data
-kaggle_data_dir: /kaggle/input
-kaggle_download_dir: /kaggle/working/data
+# Set this to the Kaggle dataset page ID: owner/dataset-slug.
+kaggle_dataset: YOUR_KAGGLE_USERNAME/YOUR_DATASET_SLUG
+data_dir: data/kaggle/{dataset_slug}
+kaggle_data_dir: /kaggle/input/{dataset_slug}
+kaggle_download_dir: /kaggle/working/data/{dataset_slug}
 kaggle_output_dir: /kaggle/working/outputs
+auto_download: true
+image_size: 128
+image_channels: 3
+validation_split: 0.1
+test_split: 0.1
 num_workers: 4
 pin_memory: true
-validation_split: 0.1

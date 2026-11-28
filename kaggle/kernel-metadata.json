@@ -1,6 +1,6 @@
 {
-  "id": "YOUR_KAGGLE_USERNAME/fashionmnist-cnn-training",
-  "title": "FashionMNIST CNN Training",
+  "id": "YOUR_KAGGLE_USERNAME/kaggle-image-classifier",
+  "title": "Kaggle Image Classifier Training",
   "code_file": "kaggle_train.ipynb",
   "language": "python",
   "kernel_type": "notebook",

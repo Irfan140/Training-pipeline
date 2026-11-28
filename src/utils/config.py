@@ -35,11 +35,16 @@ def load_pipeline_config(path: str | Path) -> dict[str, Any]:
     config["data"] = load_yaml(data_path)
     config["model"] = load_yaml(model_path)
     project_root = train_path.parent.parent
+    dataset_id = str(config["data"].get("kaggle_dataset", ""))
+    owner, _, slug = dataset_id.partition("/")
 
     for key in ("data_dir",):
         value = config["data"].get(key)
-        if value and not Path(value).is_absolute():
-            config["data"][key] = str(project_root / value)
+        if value:
+            formatted_value = _format_kaggle_path(value, owner, slug)
+            if not Path(formatted_value).is_absolute():
+                formatted_value = str(project_root / formatted_value)
+            config["data"][key] = formatted_value
     for key in ("output_dir", "checkpoint_dir"):
         value = config.get(key)
         if value and not Path(value).is_absolute():
@@ -52,12 +57,16 @@ def load_pipeline_config(path: str | Path) -> dict[str, Any]:
         config["tuning"]["best_params_path"] = str(project_root / best_params_path)
 
     if os.getenv("KAGGLE_KERNEL_RUN_TYPE") or os.getenv("KAGGLE_URL_BASE"):
-        config["data"]["data_dir"] = config["data"].get(
-            "kaggle_data_dir", config["data"].get("data_dir")
+        config["data"]["data_dir"] = _format_kaggle_path(
+            config["data"].get("kaggle_data_dir", config["data"].get("data_dir")),
+            owner,
+            slug,
         )
-        config["data"]["download_dir"] = config["data"].get(
-            "kaggle_download_dir"
-        )
+        download_dir = config["data"].get("kaggle_download_dir")
+        if download_dir:
+            config["data"]["download_dir"] = _format_kaggle_path(
+                download_dir, owner, slug
+            )
         kaggle_output_dir = config["data"].get("kaggle_output_dir") or config.get(
             "kaggle_output_dir"
         )
@@ -69,3 +78,8 @@ def load_pipeline_config(path: str | Path) -> dict[str, Any]:
             )
 
     return config
+
+
+def _format_kaggle_path(value: str, owner: str, slug: str) -> str:
+    """Substitute the dataset owner and slug in a configured Kaggle path."""
+    return str(value).format(dataset_owner=owner, dataset_slug=slug)

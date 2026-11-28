@@ -13,7 +13,7 @@ from src.utils.config import load_pipeline_config
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Tune the FashionMNIST CNN.")
+    parser = argparse.ArgumentParser(description="Tune the configured image classifier.")
     parser.add_argument("--config", default="configs/train.yaml")
     parser.add_argument("--skip-final-training", action="store_true")
     args = parser.parse_args()

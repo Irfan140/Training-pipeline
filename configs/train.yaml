@@ -1,5 +1,5 @@
 # Main training configuration.
-experiment_name: fashionmnist-cnn
+experiment_name: kaggle-image-cnn
 seed: 42
 device: auto
 
@@ -25,7 +25,7 @@ monitor_mode: max
 mlflow:
   enabled: true
   tracking_uri: ./experiments/mlruns
-  experiment_name: fashionmnist-cnn
+  experiment_name: kaggle-image-cnn
 
 tuning:
   n_trials: 20

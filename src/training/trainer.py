@@ -1,4 +1,4 @@
-"""Training loop for FashionMNIST image classification."""
+"""Training loop for image classification."""
 
 from __future__ import annotations
 
