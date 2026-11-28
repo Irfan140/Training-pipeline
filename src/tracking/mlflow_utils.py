@@ -77,9 +77,13 @@ class MLflowTracker:
         mlflow.set_tracking_uri(self.tracking_uri)
         selected_experiment = os.getenv("MLFLOW_EXPERIMENT_NAME") or experiment_name
         if self.artifact_location:
-            mlflow.set_experiment(selected_experiment, artifact_location=self.artifact_location)
-        else:
-            mlflow.set_experiment(selected_experiment)
+            client = mlflow.tracking.MlflowClient()
+            if client.get_experiment_by_name(selected_experiment) is None:
+                client.create_experiment(
+                    name=selected_experiment,
+                    artifact_location=self.artifact_location,
+                )
+        mlflow.set_experiment(selected_experiment)
         self._mlflow = mlflow
 
     def start_run(self) -> None:
