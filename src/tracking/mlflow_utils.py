@@ -40,7 +40,7 @@ def _resolve_tracking_config(config_uri: str | None = None) -> tuple[str, str | 
     artifacts_dir.mkdir(parents=True, exist_ok=True)
     database_path = artifacts_dir.parent / "mlflow.db"
     database_path.parent.mkdir(parents=True, exist_ok=True)
-    tracking_uri = f"sqlite:///{database_path.as_posix()}"
+    tracking_uri = f"sqlite:///{database_path.as_posix()}?timeout=60"
     return tracking_uri, artifacts_dir.as_uri()
 
 
@@ -79,10 +79,14 @@ class MLflowTracker:
         if self.artifact_location:
             client = mlflow.tracking.MlflowClient()
             if client.get_experiment_by_name(selected_experiment) is None:
-                client.create_experiment(
-                    name=selected_experiment,
-                    artifact_location=self.artifact_location,
-                )
+                try:
+                    client.create_experiment(
+                        name=selected_experiment,
+                        artifact_location=self.artifact_location,
+                    )
+                except mlflow.exceptions.MlflowException:
+                    if client.get_experiment_by_name(selected_experiment) is None:
+                        raise
         mlflow.set_experiment(selected_experiment)
         self._mlflow = mlflow
 

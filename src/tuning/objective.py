@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from typing import Any, Mapping
 
 import torch
@@ -42,10 +43,13 @@ def objective(trial: Any, config: Mapping[str, Any]) -> float:
 
     set_seed(int(config.get("seed", 42)) + int(trial.number))
     device = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    num_workers = int(
+        tuning_config.get("num_workers_per_trial", data_config.get("num_workers", 4))
+    )
     loaders = create_dataloaders(
         data_config=data_config,
         batch_size=int(batch_size),
-        num_workers=int(data_config.get("num_workers", 4)),
+        num_workers=num_workers,
         pin_memory=device.type == "cuda",
         distributed=False,
         seed=int(config.get("seed", 42)),
@@ -68,6 +72,9 @@ def objective(trial: Any, config: Mapping[str, Any]) -> float:
         experiment_name=f"{tracker_config.get('experiment_name', 'kaggle-image-cnn')}-tuning",
         run_name=f"trial-{trial.number}",
     )
+    gpu_id = os.getenv("TUNING_GPU_ID")
+    if not gpu_id:
+        gpu_id = "cpu" if device.type == "cpu" else "visible-gpu-0"
     with tracker:
         tracker.log_params(
             {
@@ -80,6 +87,8 @@ def objective(trial: Any, config: Mapping[str, Any]) -> float:
                 "classes": len(loaders.class_names),
                 "epochs": int(tuning_config.get("epochs", 5)),
                 "device": str(device),
+                "gpu_id": gpu_id,
+                "num_workers": num_workers,
             }
         )
         trainer = Trainer(

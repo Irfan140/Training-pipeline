@@ -3,6 +3,8 @@
 import argparse
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any, Mapping
 
@@ -46,6 +48,27 @@ def run_training(
             device = get_device(str(config.get("device", "auto")))
         set_seed(int(config.get("seed", 42)))
 
+        batch_size = int(config.get("batch_size", 128))
+        distributed_config = dict(config.get("distributed", {}))
+        batch_size_mode = str(distributed_config.get("batch_size_mode", "per_gpu"))
+        if batch_size_mode not in {"global", "per_gpu"}:
+            raise ValueError("distributed.batch_size_mode must be 'global' or 'per_gpu'.")
+        if state.enabled and batch_size_mode == "global":
+            if batch_size % state.world_size != 0:
+                raise ValueError(
+                    "Global batch_size must be divisible by the DDP world size; "
+                    "set distributed.batch_size_mode to per_gpu to use a per-GPU value."
+                )
+            config["global_batch_size"] = batch_size
+            batch_size //= state.world_size
+            config["batch_size"] = batch_size
+            if is_main_process():
+                print(
+                    f"Using global batch size {config['global_batch_size']} "
+                    f"({batch_size} per GPU across {state.world_size} GPUs).",
+                    flush=True,
+                )
+
         data_config = config["data"]
         model_config = dict(config["model"])
         if "dropout" in config:
@@ -58,7 +81,7 @@ def run_training(
 
         loaders = create_dataloaders(
             data_config=data_config,
-            batch_size=int(config.get("batch_size", 128)),
+            batch_size=batch_size,
             num_workers=int(data_config.get("num_workers", 4)),
             pin_memory=bool(data_config.get("pin_memory", device.type == "cuda")),
             seed=int(config.get("seed", 42)),
@@ -140,12 +163,47 @@ def main() -> None:
     parser.add_argument("--config", default="configs/train.yaml")
     parser.add_argument("--resume", default=None)
     parser.add_argument("--params-file", default=None)
+    parser.add_argument("--no-ddp", action="store_true")
     args = parser.parse_args()
+
+    load_environment()
+    config_path = Path(args.config).resolve()
+    config = load_pipeline_config(config_path)
+    distributed_config = dict(config.get("distributed", {}))
+    should_launch_ddp = (
+        not args.no_ddp
+        and bool(distributed_config.get("enabled", False))
+        and bool(distributed_config.get("use_all_gpus", True))
+        and int(os.environ.get("WORLD_SIZE", "1")) == 1
+        and torch.cuda.is_available()
+        and torch.cuda.device_count() > 1
+    )
+    if should_launch_ddp:
+        gpu_count = torch.cuda.device_count()
+        command = [
+            sys.executable,
+            "-m",
+            "torch.distributed.run",
+            "--standalone",
+            "--nproc_per_node",
+            str(gpu_count),
+            str(Path(__file__).resolve()),
+            "--config",
+            str(config_path),
+        ]
+        if args.resume:
+            command.extend(["--resume", str(Path(args.resume).resolve())])
+        if args.params_file:
+            command.extend(["--params-file", str(Path(args.params_file).resolve())])
+        print(f"Launching DDP training across {gpu_count} GPUs.", flush=True)
+        subprocess.run(command, cwd=config_path.parent.parent, check=True)
+        return
+
     overrides: dict[str, Any] = {}
     if args.params_file:
         with Path(args.params_file).open("r", encoding="utf-8") as handle:
             overrides.update(json.load(handle))
-    run_training(args.config, overrides=overrides, resume=args.resume)
+    run_training(str(config_path), overrides=overrides, resume=args.resume)
 
 
 if __name__ == "__main__":

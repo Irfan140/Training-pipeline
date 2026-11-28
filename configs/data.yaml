@@ -9,5 +9,5 @@ image_size: 128
 image_channels: 3
 validation_split: 0.1
 test_split: 0.1
-num_workers: 4
+num_workers: 1
 pin_memory: true

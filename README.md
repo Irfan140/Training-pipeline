@@ -6,17 +6,15 @@ The current configuration uses [`imsparsh/flowers-dataset`](https://www.kaggle.c
 
 ## GPU and training modes
 
-`device: auto` uses one available GPU for regular training. It does not start multiple GPU processes automatically.
+The pipeline uses one GPU per Optuna trial during tuning. After tuning, `train.py` automatically starts DDP across all visible GPUs when `distributed.enabled` and `distributed.use_all_gpus` are true.
 
 | Command | GPU use | What it does |
 | --- | --- | --- |
-| `python train.py` | One GPU if available | Runs once with the configured hyperparameters |
-| `python tune.py` | One GPU if available | Runs 20 Optuna trials, then final training with the best parameters |
-| `torchrun --nproc_per_node=2 train.py` | Two GPUs | Runs DDP when two CUDA GPUs are available |
+| `python train.py` | All visible GPUs by default | Runs DDP when multiple GPUs are available; otherwise uses one GPU or CPU |
+| `python tune.py` | One GPU per concurrent trial | Runs the configured Optuna trials in parallel, then trains the best configuration using DDP across visible GPUs |
+| `python train.py --no-ddp` | One GPU | Forces a regular single-process training run |
 
-**Recommended workflow:** run `tune.py` on one Kaggle GPU. It performs the configured 20 trials, five epochs per trial, then trains the final model for 20 epochs with the best parameters. This is the command in the current Kaggle notebook.
-
-The code supports DDP, but a normal `python train.py` command uses one GPU. `tune.py` is intentionally single-process and must not be launched with `torchrun`. Use DDP only for final training when two GPUs are available and you want to distribute that run.
+The default config runs 20 trials with five epochs per trial. On a two-GPU Kaggle runtime, ten trials run on each GPU, then the final 20-epoch run uses both GPUs. The configured batch size is treated as the total batch across GPUs, so the tuned batch size is preserved for final training. Trial workers share an Optuna journal under `experiments/optuna.log`. Run `tune.py` directly; do not launch it with `torchrun`.
 
 ## Dataset format
 
@@ -64,7 +62,7 @@ The DagsHub token needs write access to the repository. In Kaggle, store it as a
 
 ## Run on Kaggle
 
-The notebook clones this GitHub repository, installs dependencies, configures DagsHub, then runs Optuna and final training. Kaggle must be able to clone the GitHub repo; make it public or set up GitHub authentication separately.
+The notebook clones this GitHub repository, installs dependencies, configures DagsHub, then runs parallel Optuna trials followed by multi-GPU final training. Kaggle must be able to clone the GitHub repo; make it public or set up GitHub authentication separately. Select a two-GPU accelerator in the Kaggle notebook settings when available; the CLI metadata requests the T4 x2 machine shape.
 
 ### Option A: Kaggle CLI upload
 
@@ -88,7 +86,7 @@ The CLI uses `kernel-metadata.json` for GPU, internet, and dataset settings. Kag
 4. Under **Add-ons → Secrets**, add and attach `DAGSHUB_TOKEN` with your DagsHub access token.
 5. Confirm the GitHub clone URL and DagsHub username/repository in the notebook match your accounts, then choose **Run All**.
 
-The notebook's training cell runs:
+The notebook's training cell runs the parallel tuning stage and then the final DDP training stage:
 
 ```python
 !python training-pipeline/tune.py --config training-pipeline/configs/train.yaml
@@ -124,21 +122,23 @@ python train.py --config configs/train.yaml
 python tune.py --config configs/train.yaml
 ```
 
-The defaults are 20 trials, five epochs per trial, and then a 20-epoch final run. Best parameters are saved to `experiments/best_params.json`. Add `--skip-final-training` to stop after tuning.
+The defaults are 20 trials, five epochs per trial, and then a 20-epoch final run. With two GPUs, the trials are split between two independent workers and the final run uses both GPUs. Best parameters are saved to `experiments/best_params.json`. Add `--skip-final-training` to stop after tuning.
 
 ### DDP on two GPUs
 
 ```bash
-torchrun --nproc_per_node=2 train.py --config configs/train.yaml
+torchrun --standalone --nproc_per_node=2 train.py --config configs/train.yaml
 ```
 
-The equivalent helper is `bash scripts/run_distributed.sh --config configs/train.yaml`. DDP uses `DistributedSampler`; only rank 0 logs to MLflow and saves checkpoints.
+The equivalent helper is `bash scripts/run_distributed.sh --config configs/train.yaml`. DDP uses `DistributedSampler`; only rank 0 logs to MLflow and saves checkpoints. Since `distributed.use_all_gpus` is enabled by default, `python train.py` also launches DDP automatically when more than one GPU is visible. Pass `--no-ddp` to force one GPU.
 
-To tune on one GPU, then run final training with DDP on two GPUs:
+To tune on multiple GPUs, then run final training with DDP on two GPUs:
 
 ```bash
-python tune.py --config configs/train.yaml --skip-final-training && torchrun --nproc_per_node=2 train.py --config configs/train.yaml --params-file experiments/best_params.json
+python tune.py --config configs/train.yaml --skip-final-training && python train.py --config configs/train.yaml --params-file experiments/best_params.json
 ```
+
+`tuning.parallel_trials`, `tuning.gpu_ids`, and `tuning.max_parallel_trials` control trial scheduling in `configs/train.yaml`. Set `parallel_trials: false` to run trials sequentially on one GPU. `data.num_workers` is set to one so two GPU processes do not oversubscribe Kaggle's CPU workers.
 
 ### Evaluate a checkpoint
 

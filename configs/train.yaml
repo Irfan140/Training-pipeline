@@ -3,6 +3,11 @@ experiment_name: kaggle-image-cnn
 seed: 42
 device: auto
 
+distributed:
+  enabled: true
+  use_all_gpus: true
+  batch_size_mode: global
+
 data_config: configs/data.yaml
 model_config: configs/model.yaml
 
@@ -29,6 +34,12 @@ mlflow:
 
 tuning:
   n_trials: 20
+  parallel_trials: true
+  gpu_ids: auto
+  max_parallel_trials: null
+  num_workers_per_trial: 1
+  study_name: kaggle-image-cnn-tuning
+  journal_path: experiments/optuna.log
   # The number of epochs to train for each trial during hyperparameter tuning.
   epochs: 5
   timeout_seconds: null
