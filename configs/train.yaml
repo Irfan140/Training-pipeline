@@ -1,5 +1,5 @@
 # Main training configuration.
-experiment_name: kaggle-image-cnn-v2
+experiment_name: kaggle-image-cnn
 seed: 42
 device: auto
 
@@ -30,7 +30,7 @@ monitor_mode: max
 mlflow:
   enabled: true
   tracking_uri: ./experiments/mlruns
-  experiment_name: kaggle-image-cnn
+  experiment_name: kaggle-image-cnn-v2
 
 tuning:
   n_trials: 40
