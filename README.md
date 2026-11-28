@@ -88,10 +88,16 @@ The CLI uses `kernel-metadata.json` for GPU, internet, and dataset settings. Kag
 4. Under **Add-ons → Secrets**, add and attach `DAGSHUB_TOKEN` with your DagsHub access token.
 5. Confirm the GitHub clone URL and DagsHub username/repository in the notebook match your accounts, then choose **Run All**.
 
-The notebook's final cell runs:
+The notebook's training cell runs:
 
 ```python
 !python training-pipeline/tune.py --config training-pipeline/configs/train.yaml
+```
+
+The next cell evaluates the best checkpoint on the labeled holdout split:
+
+```python
+!python training-pipeline/evaluate.py --config training-pipeline/configs/train.yaml --checkpoint /kaggle/working/outputs/checkpoints/best.pth
 ```
 
 For a single fixed-parameter run, use this command instead:
