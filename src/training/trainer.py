@@ -33,6 +33,7 @@ class Trainer:
         callbacks: Iterable[Callback] | None = None,
         config: Mapping[str, Any] | None = None,
         progress_label: str | None = None,
+        print_epoch_progress: bool = False,
     ) -> None:
         self.model = model
         self.optimizer = optimizer
@@ -47,6 +48,7 @@ class Trainer:
         self.callbacks = CallbackList(callbacks)
         self.config = dict(config or {})
         self.progress_label = progress_label
+        self.print_epoch_progress = print_epoch_progress
         self.should_stop = False
         self.history: list[dict[str, float]] = []
         self.best_epoch: int | None = None
@@ -92,7 +94,7 @@ class Trainer:
     def _print_epoch_metrics(
         self, epoch: int, total_epochs: int, metrics: Mapping[str, float],
     ) -> None:
-        if not is_main_process():
+        if not self.print_epoch_progress or not is_main_process():
             return
         label = f"[{self.progress_label}] " if self.progress_label else ""
         metric_text = " | ".join(

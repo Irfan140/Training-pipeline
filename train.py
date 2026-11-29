@@ -146,6 +146,7 @@ def run_training(
             grad_clip_norm=config.get("grad_clip_norm"),
             config=config,
             progress_label=run_name or "training",
+            print_epoch_progress=True,
         )
         resume_path = resume or config.get("resume") or config.get("resume_from")
         start_epoch = trainer.resume(str(resume_path)) if resume_path else 0

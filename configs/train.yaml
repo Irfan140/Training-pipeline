@@ -30,7 +30,7 @@ monitor_mode: max
 mlflow:
   enabled: true
   tracking_uri: ./experiments/mlruns
-  experiment_name: kaggle-image-cnn-v3
+  experiment_name: kaggle-image-cnn-v4
 
 tuning:
   n_trials: 40
