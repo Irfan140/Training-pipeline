@@ -2,7 +2,7 @@
 
 A modular PyTorch CNN pipeline for image classification. It downloads or reads a Kaggle image dataset, tunes hyperparameters with Optuna, trains a model, saves checkpoints, and logs runs to local MLflow or DagsHub.
 
-The current configuration uses [`imsparsh/flowers-dataset`](https://www.kaggle.com/datasets/imsparsh/flowers-dataset). Change the Kaggle ID in `configs/data.yaml` to use another compatible dataset.
+The current configuration uses [your 5 Flowers dataset](https://www.kaggle.com/datasets/irfan140/5-flowers). Change the Kaggle ID in `configs/data.yaml` to use another compatible dataset.
 
 ## GPU and training modes
 
@@ -33,7 +33,7 @@ dataset/
     class_b/*.jpg
 ```
 
-Recognized split names include `training`, `train_set`, `training_set`, `valid`, `val`, `validation_set`, `test_set`, and `testing`. Missing labeled validation or test splits are made deterministically from labeled images. The current flowers dataset has an unlabeled `test/` folder, so reported test metrics come from a holdout of its labeled training images.
+Recognized split names include `training`, `train_set`, `training_set`, `valid`, `val`, `validation_set`, `test_set`, and `testing`. If labeled validation or test folders are missing, the loader makes deterministic holdouts from labeled training images. Metrics then describe those held-out images, not any unlabeled test folder.
 
 ## Configuration and credentials
 
@@ -67,7 +67,7 @@ The notebook clones this GitHub repository, installs dependencies, configures Da
 ### Option A: Kaggle CLI upload
 
 1. Install and authenticate the Kaggle CLI on your computer with `kaggle auth login` or `KAGGLE_API_TOKEN`.
-2. Check `kaggle/kernel-metadata.json`. It currently enables GPU and internet and attaches `imsparsh/flowers-dataset`. Update the Kaggle kernel `id` for your account and `dataset_sources` if you change the dataset.
+2. Check `kaggle/kernel-metadata.json`. It currently enables GPU and internet and attaches `irfan140/5-flowers`. Update the Kaggle kernel `id` for your account and `dataset_sources` if you change the dataset.
 3. From the project root, upload without starting the run:
 
    ```powershell
@@ -82,7 +82,7 @@ The CLI uses `kernel-metadata.json` for GPU, internet, and dataset settings. Kag
 
 1. Open the Kaggle Notebook editor and select **File → Import Notebook**.
 2. Import `kaggle/kaggle_train.ipynb` from your computer.
-3. In notebook settings, enable **GPU** and **Internet**, and attach `imsparsh/flowers-dataset` as an input. Importing the `.ipynb` does not apply the separate `kernel-metadata.json` settings.
+3. In notebook settings, enable **GPU** and **Internet**, and attach `irfan140/5-flowers` as an input. Importing the `.ipynb` does not apply the separate `kernel-metadata.json` settings.
 4. Under **Add-ons → Secrets**, add and attach `DAGSHUB_TOKEN` with your DagsHub access token.
 5. Confirm the GitHub clone URL and DagsHub username/repository in the notebook match your accounts, then choose **Run All**.
 
