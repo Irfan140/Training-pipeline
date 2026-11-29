@@ -54,7 +54,7 @@ class Trainer:
         self.best_epoch: int | None = None
         self.mixed_precision = mixed_precision and self.device.type == "cuda"
         self.autocast_device_type = "cuda" if self.device.type == "cuda" else "cpu"
-        self.scaler = torch.cuda.amp.GradScaler(enabled=self.mixed_precision)
+        self.scaler = torch.amp.GradScaler("cuda", enabled=self.mixed_precision)
 
     def fit(self, epochs: int, start_epoch: int = 0) -> dict[str, Any]:
         """Run epochs and return training history and best result."""
