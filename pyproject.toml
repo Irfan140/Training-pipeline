@@ -25,9 +25,3 @@ build-backend = "uv_build"
 
 [[tool.uv.index]]
 url = "https://download.pytorch.org/whl/cpu"
-
-
-
-
-[tool.uv]
-python-preference = "only-system"
