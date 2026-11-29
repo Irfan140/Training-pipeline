@@ -30,7 +30,7 @@ monitor_mode: max
 mlflow:
   enabled: true
   tracking_uri: ./experiments/mlruns
-  experiment_name: kaggle-image-cnn-v2
+  experiment_name: kaggle-image-cnn-v3
 
 tuning:
   n_trials: 40
@@ -38,7 +38,7 @@ tuning:
   gpu_ids: auto
   max_parallel_trials: null
   num_workers_per_trial: 1
-  study_name: kaggle-image-cnn-tuning-v2
+  study_name: kaggle-image-cnn-tuning
   journal_path: experiments/optuna.log
   # The number of epochs to train for each trial during hyperparameter tuning.
   epochs: 10
