@@ -38,6 +38,8 @@ tuning:
   gpu_ids: auto
   max_parallel_trials: null
   num_workers_per_trial: 1
+  max_worker_restarts: 3
+  max_failed_trials: 10
   study_name: kaggle-image-cnn-tuning
   journal_path: experiments/optuna.log
   # The number of epochs to train for each trial during hyperparameter tuning.

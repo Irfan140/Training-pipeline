@@ -75,6 +75,7 @@ def objective(trial: Any, config: Mapping[str, Any]) -> float:
     gpu_id = os.getenv("TUNING_GPU_ID")
     if not gpu_id:
         gpu_id = "cpu" if device.type == "cpu" else "visible-gpu-0"
+    # MLflowTracker becomes a no-op if the remote tracking service is unavailable.
     with tracker:
         tracker.log_params(
             {

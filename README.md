@@ -124,6 +124,8 @@ python tune.py --config configs/train.yaml
 
 The defaults are 40 trials, ten epochs per trial, and then a 30-epoch final run. With two GPUs, the trials are split between two independent workers and the final run uses both GPUs. Best parameters are saved to `experiments/best_params.json`. Add `--skip-final-training` to stop after tuning.
 
+Tuning uses the shared Optuna journal at `experiments/optuna.log`. If a Kaggle session or coordinator stops, restart it with `python tune.py --config configs/train.yaml --resume` to continue the newest study with the configured `tuning.study_name` prefix. To resume a specific study, pass `--resume-study <full-study-name>`; the full name is printed when the study starts. Resume only after the previous coordinator and its workers have stopped, and keep the same search-space settings. A failed GPU worker is restarted up to `tuning.max_worker_restarts` times, and the remaining trials are redistributed to available GPUs. MLflow failures disable logging for that trial but do not stop training. `tuning.max_failed_trials` limits failed or pruned trials. If tuning ends with at least one completed trial, final training uses the best completed parameters; with no completed trials, it uses the base parameters in the config.
+
 ### DDP on two GPUs
 
 ```bash
