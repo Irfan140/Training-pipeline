@@ -103,6 +103,7 @@ def objective(trial: Any, config: Mapping[str, Any]) -> float:
             and bool(config.get("mixed_precision", True)),
             grad_clip_norm=config.get("grad_clip_norm"),
             config=config,
+            progress_label=f"trial-{trial.number}",
         )
         result = trainer.fit(epochs=int(tuning_config.get("epochs", 10)))
     return float(result["last_metrics"].get("val_accuracy", 0.0))

@@ -32,6 +32,7 @@ class Trainer:
         grad_clip_norm: float | None = None,
         callbacks: Iterable[Callback] | None = None,
         config: Mapping[str, Any] | None = None,
+        progress_label: str | None = None,
     ) -> None:
         self.model = model
         self.optimizer = optimizer
@@ -45,6 +46,7 @@ class Trainer:
         self.grad_clip_norm = grad_clip_norm
         self.callbacks = CallbackList(callbacks)
         self.config = dict(config or {})
+        self.progress_label = progress_label
         self.should_stop = False
         self.history: list[dict[str, float]] = []
         self.best_epoch: int | None = None
@@ -73,6 +75,7 @@ class Trainer:
 
             self.history.append({"epoch": float(epoch), **metrics})
             self.callbacks.on_epoch_end(self, epoch, metrics)
+            self._print_epoch_metrics(epoch, epochs, metrics)
             if self.should_stop:
                 break
         self.callbacks.on_train_end(self)
@@ -85,6 +88,17 @@ class Trainer:
             "best_metric": best_metric,
             "last_metrics": self.history[-1] if self.history else {},
         }
+
+    def _print_epoch_metrics(
+        self, epoch: int, total_epochs: int, metrics: Mapping[str, float],
+    ) -> None:
+        if not is_main_process():
+            return
+        label = f"[{self.progress_label}] " if self.progress_label else ""
+        metric_text = " | ".join(
+            f"{name}={value:.4f}" for name, value in metrics.items()
+        )
+        print(f"{label}Epoch {epoch}/{total_epochs} | {metric_text}", flush=True)
 
     def train_epoch(self) -> dict[str, float]:
         """Train the model over one full loader pass."""
